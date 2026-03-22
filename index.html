@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>次どこ行くか</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Helvetica Neue', 'Hiragino Sans', 'Meiryo', sans-serif;
+  background: linear-gradient(135deg, #ffecd2, #fcb69f, #ff9a9e, #fad0c4);
+  background-size: 400% 400%;
+  animation: gradientBG 8s ease infinite;
+  min-height: 100vh;
+  color: #333;
+}
+
+@keyframes gradientBG {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.container {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 30px 20px;
+}
+
+h1 {
+  text-align: center;
+  font-size: 2.2rem;
+  color: #ff6b6b;
+  text-shadow: 2px 2px 4px rgba(255,255,255,0.5);
+  margin-bottom: 30px;
+}
+
+/* Result Area */
+.result-area {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.result-box {
+  display: inline-block;
+  background: rgba(255,255,255,0.85);
+  backdrop-filter: blur(10px);
+  border-radius: 20px;
+  padding: 30px 60px;
+  box-shadow: 0 8px 32px rgba(255,107,107,0.2);
+  min-width: 300px;
+}
+
+.result-text {
+  font-size: 3rem;
+  font-weight: bold;
+  color: #ff6b6b;
+  min-height: 4rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.3s;
+}
+
+.result-text.spinning {
+  animation: spin 0.1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+
+.result-sub {
+  font-size: 0.9rem;
+  color: #999;
+  margin-top: 8px;
+}
+
+/* Button */
+.btn-area {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.btn-go {
+  background: linear-gradient(135deg, #ff6b6b, #ff8e53);
+  color: white;
+  border: none;
+  padding: 16px 60px;
+  font-size: 1.3rem;
+  border-radius: 50px;
+  cursor: pointer;
+  box-shadow: 0 4px 15px rgba(255,107,107,0.4);
+  transition: all 0.3s;
+  font-weight: bold;
+}
+
+.btn-go:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(255,107,107,0.5);
+}
+
+.btn-go:active {
+  transform: translateY(0);
+}
+
+/* Sections */
+.section {
+  background: rgba(255,255,255,0.85);
+  backdrop-filter: blur(10px);
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 20px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.section-title {
+  font-size: 1.2rem;
+  font-weight: bold;
+  color: #ff6b6b;
+}
+
+.toggle-arrow {
+  font-size: 1.2rem;
+  transition: transform 0.3s;
+  color: #ff6b6b;
+}
+
+.toggle-arrow.collapsed {
+  transform: rotate(-90deg);
+}
+
+.section-body {
+  overflow: hidden;
+  transition: max-height 0.3s ease;
+}
+
+.section-body.collapsed {
+  max-height: 0 !important;
+}
+
+/* Region groups */
+.region-group {
+  margin-bottom: 16px;
+}
+
+.region-name {
+  font-size: 0.85rem;
+  font-weight: bold;
+  color: #ff8e53;
+  margin-bottom: 8px;
+  padding-bottom: 4px;
+  border-bottom: 2px solid #ffe0d0;
+}
+
+/* Prefecture grid */
+.pref-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+}
+
+.pref-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(255,255,255,0.6);
+  transition: background 0.2s;
+}
+
+.pref-item:hover {
+  background: rgba(255,200,150,0.3);
+}
+
+.pref-item.disabled {
+  opacity: 0.4;
+}
+
+.pref-toggle {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border: 2px solid #ffb3b3;
+  border-radius: 5px;
+  cursor: pointer;
+  position: relative;
+  flex-shrink: 0;
+  transition: all 0.2s;
+}
+
+.pref-toggle:checked {
+  background: #ff6b6b;
+  border-color: #ff6b6b;
+}
+
+.pref-toggle:checked::after {
+  content: '✓';
+  color: white;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.pref-name {
+  font-size: 0.95rem;
+  flex-shrink: 0;
+  min-width: 60px;
+}
+
+.pref-weight {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pref-weight input[type="range"] {
+  flex: 1;
+  height: 6px;
+  -webkit-appearance: none;
+  appearance: none;
+  background: linear-gradient(90deg, #ffd1d1, #ff6b6b);
+  border-radius: 3px;
+  outline: none;
+}
+
+.pref-weight input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  background: #ff6b6b;
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(255,107,107,0.4);
+}
+
+.pref-weight-val {
+  font-size: 0.8rem;
+  color: #999;
+  min-width: 24px;
+  text-align: right;
+}
+
+/* Bulk controls */
+.bulk-controls {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.btn-small {
+  background: linear-gradient(135deg, #ffb3b3, #ff8e53);
+  color: white;
+  border: none;
+  padding: 6px 16px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  transition: all 0.2s;
+}
+
+.btn-small:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(255,107,107,0.3);
+}
+
+.btn-small.secondary {
+  background: linear-gradient(135deg, #ddd, #bbb);
+}
+
+/* History */
+.history-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.history-item {
+  background: linear-gradient(135deg, #fff0e6, #ffe6e6);
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 0.9rem;
+  color: #ff6b6b;
+  font-weight: 500;
+}
+
+@media (max-width: 600px) {
+  h1 { font-size: 1.6rem; }
+  .result-text { font-size: 2.2rem; }
+  .result-box { padding: 20px 30px; min-width: auto; width: 100%; }
+  .pref-grid { grid-template-columns: 1fr; }
+  .btn-go { padding: 14px 40px; font-size: 1.1rem; }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>🎲 次どこ行くか</h1>
+
+  <div class="result-area">
+    <div class="result-box">
+      <div class="result-text" id="result">？？？</div>
+      <div class="result-sub" id="resultSub">ボタンを押してね</div>
+    </div>
+  </div>
+
+  <div class="btn-area">
+    <button class="btn-go" id="btnGo">ガラガラ回す！</button>
+  </div>
+
+  <!-- History -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection('history')">
+      <span class="section-title">📜 履歴</span>
+      <span class="toggle-arrow" id="arrow-history">▼</span>
+    </div>
+    <div class="section-body" id="body-history">
+      <div class="history-list" id="historyList">
+        <span style="color:#aaa; font-size:0.9rem;">まだ結果がありません</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection('settings')">
+      <span class="section-title">⚙️ 都道府県の設定</span>
+      <span class="toggle-arrow" id="arrow-settings">▼</span>
+    </div>
+    <div class="section-body" id="body-settings">
+      <div class="bulk-controls">
+        <button class="btn-small" onclick="setAll(true)">すべてON</button>
+        <button class="btn-small secondary" onclick="setAll(false)">すべてOFF</button>
+        <button class="btn-small" onclick="resetWeights()">確率リセット</button>
+      </div>
+      <div id="prefList"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const REGIONS = [
+  { name: '北海道・東北', prefs: ['北海道','青森県','岩手県','宮城県','秋田県','山形県','福島県'] },
+  { name: '関東', prefs: ['茨城県','栃木県','群馬県','埼玉県','千葉県','東京都','神奈川県'] },
+  { name: '中部', prefs: ['新潟県','富山県','石川県','福井県','山梨県','長野県','岐阜県','静岡県','愛知県'] },
+  { name: '近畿', prefs: ['三重県','滋賀県','京都府','大阪府','兵庫県','奈良県','和歌山県'] },
+  { name: '中国', prefs: ['鳥取県','島根県','岡山県','広島県','山口県'] },
+  { name: '四国', prefs: ['徳島県','香川県','愛媛県','高知県'] },
+  { name: '九州・沖縄', prefs: ['福岡県','佐賀県','長崎県','熊本県','大分県','宮崎県','鹿児島県','沖縄県'] },
+];
+
+const ALL_PREFS = REGIONS.flatMap(r => r.prefs);
+
+// State
+let state = loadState();
+
+function defaultState() {
+  const s = {};
+  ALL_PREFS.forEach(p => { s[p] = { enabled: true, weight: 5 }; });
+  return s;
+}
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem('prefState');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      // Ensure all prefs exist
+      const def = defaultState();
+      ALL_PREFS.forEach(p => {
+        if (!parsed[p]) parsed[p] = def[p];
+      });
+      return parsed;
+    }
+  } catch(e) {}
+  return defaultState();
+}
+
+function saveState() {
+  localStorage.setItem('prefState', JSON.stringify(state));
+}
+
+let history = JSON.parse(localStorage.getItem('prefHistory') || '[]');
+
+// Build UI
+function buildPrefList() {
+  const container = document.getElementById('prefList');
+  container.innerHTML = '';
+  REGIONS.forEach(region => {
+    const group = document.createElement('div');
+    group.className = 'region-group';
+    group.innerHTML = `<div class="region-name">${region.name}</div>`;
+    const grid = document.createElement('div');
+    grid.className = 'pref-grid';
+    region.prefs.forEach(pref => {
+      const item = document.createElement('div');
+      item.className = 'pref-item' + (state[pref].enabled ? '' : ' disabled');
+      item.id = 'item-' + pref;
+      item.innerHTML = `
+        <input type="checkbox" class="pref-toggle" ${state[pref].enabled ? 'checked' : ''}
+          onchange="togglePref('${pref}', this.checked)">
+        <span class="pref-name">${pref}</span>
+        <div class="pref-weight">
+          <input type="range" min="1" max="10" value="${state[pref].weight}"
+            onchange="setWeight('${pref}', this.value)"
+            oninput="document.getElementById('wv-${pref}').textContent=this.value">
+          <span class="pref-weight-val" id="wv-${pref}">${state[pref].weight}</span>
+        </div>
+      `;
+      grid.appendChild(item);
+    });
+    group.appendChild(grid);
+    container.appendChild(group);
+  });
+}
+
+function togglePref(pref, enabled) {
+  state[pref].enabled = enabled;
+  const item = document.getElementById('item-' + pref);
+  item.className = 'pref-item' + (enabled ? '' : ' disabled');
+  saveState();
+}
+
+function setWeight(pref, val) {
+  state[pref].weight = parseInt(val);
+  saveState();
+}
+
+function setAll(enabled) {
+  ALL_PREFS.forEach(p => {
+    state[p].enabled = enabled;
+    const cb = document.querySelector(`#item-${p} .pref-toggle`);
+    if (cb) cb.checked = enabled;
+    const item = document.getElementById('item-' + p);
+    if (item) item.className = 'pref-item' + (enabled ? '' : ' disabled');
+  });
+  saveState();
+}
+
+function resetWeights() {
+  ALL_PREFS.forEach(p => {
+    state[p].weight = 5;
+    const slider = document.querySelector(`#item-${p} input[type="range"]`);
+    if (slider) slider.value = 5;
+    const val = document.getElementById('wv-' + p);
+    if (val) val.textContent = '5';
+  });
+  saveState();
+}
+
+// Random pick
+function pickRandom() {
+  const candidates = ALL_PREFS.filter(p => state[p].enabled);
+  if (candidates.length === 0) return null;
+  const weights = candidates.map(p => state[p].weight);
+  const total = weights.reduce((a, b) => a + b, 0);
+  let r = Math.random() * total;
+  for (let i = 0; i < candidates.length; i++) {
+    r -= weights[i];
+    if (r <= 0) return candidates[i];
+  }
+  return candidates[candidates.length - 1];
+}
+
+// Animation
+let spinning = false;
+
+document.getElementById('btnGo').addEventListener('click', () => {
+  if (spinning) return;
+  const candidates = ALL_PREFS.filter(p => state[p].enabled);
+  if (candidates.length === 0) {
+    document.getElementById('result').textContent = '😢';
+    document.getElementById('resultSub').textContent = 'ONの都道府県がありません';
+    return;
+  }
+
+  spinning = true;
+  const resultEl = document.getElementById('result');
+  const subEl = document.getElementById('resultSub');
+  resultEl.classList.add('spinning');
+
+  const duration = 2000;
+  const start = Date.now();
+  let interval = 50;
+
+  function animate() {
+    const elapsed = Date.now() - start;
+    if (elapsed < duration) {
+      resultEl.textContent = candidates[Math.floor(Math.random() * candidates.length)];
+      interval = 50 + (elapsed / duration) * 200;
+      setTimeout(animate, interval);
+    } else {
+      const result = pickRandom();
+      resultEl.textContent = result;
+      resultEl.classList.remove('spinning');
+      subEl.textContent = `確率: ${getProbability(result)}%`;
+      addHistory(result);
+      spinning = false;
+    }
+  }
+  animate();
+});
+
+function getProbability(pref) {
+  const candidates = ALL_PREFS.filter(p => state[p].enabled);
+  const total = candidates.reduce((sum, p) => sum + state[p].weight, 0);
+  return ((state[pref].weight / total) * 100).toFixed(1);
+}
+
+function addHistory(pref) {
+  history.unshift(pref);
+  if (history.length > 20) history.pop();
+  localStorage.setItem('prefHistory', JSON.stringify(history));
+  renderHistory();
+}
+
+function renderHistory() {
+  const el = document.getElementById('historyList');
+  if (history.length === 0) {
+    el.innerHTML = '<span style="color:#aaa; font-size:0.9rem;">まだ結果がありません</span>';
+    return;
+  }
+  el.innerHTML = history.map((h, i) =>
+    `<span class="history-item">${i + 1}. ${h}</span>`
+  ).join('');
+}
+
+// Section toggle
+function toggleSection(id) {
+  const body = document.getElementById('body-' + id);
+  const arrow = document.getElementById('arrow-' + id);
+  body.classList.toggle('collapsed');
+  arrow.classList.toggle('collapsed');
+}
+
+// Init
+buildPrefList();
+renderHistory();
+</script>
+</body>
+</html>
